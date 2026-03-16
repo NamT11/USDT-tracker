@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>P2P Exchange Tracker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --muted: #94a3b8;
+      --text: #e5e7eb;
+      --accent: #2563eb;
+      --accent2: #16a34a;
+      --danger: #dc2626;
+      --border: #1f2937;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #020617;
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    h1, h2, h3 { margin: 0 0 12px; }
+    .muted { color: var(--muted); }
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.25);
+    }
+    .stat {
+      font-size: 28px;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      margin: 0 0 8px;
+      color: #cbd5e1;
+    }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid #334155;
+      background: #0b1220;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      outline: none;
+      font-size: 14px;
+    }
+    textarea { min-height: 88px; resize: vertical; }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .primary { background: var(--accent); color: white; }
+    .secondary { background: #1e293b; color: white; }
+    .success { background: var(--accent2); color: white; }
+    .danger { background: var(--danger); color: white; }
+    .table-wrap { overflow: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 12px 10px;
+      border-bottom: 1px solid #1f2937;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { color: #cbd5e1; font-weight: 700; }
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(37,99,235,.16);
+      color: #bfdbfe;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .profit-positive { color: #4ade80; font-weight: 700; }
+    .profit-negative { color: #f87171; font-weight: 700; }
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .small { font-size: 13px; }
+    @media (max-width: 900px) {
+      .grid-4, .grid-2, .row { grid-template-columns: 1fr; }
+      .stat { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="section-title">
+      <div>
+        <h1>P2P Exchange Tracker</h1>
+        <div class="muted">Tracks your real workflow: buy AUD with BTN → buy USDT → sell USDT for BTN</div>
+      </div>
+      <span class="pill">Free local app</span>
+    </div>
+
+    <div class="grid grid-4">
+      <div class="card">
+        <div class="muted small">Total Profit</div>
+        <div id="totalProfit" class="stat">Nu 0.00</div>
+      </div>
+      <div class="card">
+        <div class="muted small">This Month Profit</div>
+        <div id="monthProfit" class="stat">Nu 0.00</div>
+      </div>
+      <div class="card">
+        <div class="muted small">Total Transactions</div>
+        <div id="totalTransactions" class="stat">0</div>
+      </div>
+      <div class="card">
+        <div class="muted small">Total USDT Sent</div>
+        <div id="totalUsdt" class="stat">0.00</div>
+      </div>
+    </div>
+
+    <div class="grid grid-2" style="margin-top:16px; align-items:start;">
+      <div class="card">
+        <h2>Add Transaction</h2>
+        <div class="muted small" style="margin-bottom:14px;">Real profit is calculated as: BTN received from USDT sale − BTN paid to buy AUD</div>
+
+        <form id="txForm">
+          <div class="row">
+            <div>
+              <label for="dateTime">Date & Time</label>
+              <input type="datetime-local" id="dateTime" required />
+            </div>
+            <div>
+              <label for="clientName">Client Name</label>
+              <input type="text" id="clientName" placeholder="e.g. Tshering Dorji" required />
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:12px;">
+            <div>
+              <label for="btnPaid">BTN Paid to Buy AUD</label>
+              <input type="number" step="0.01" id="btnPaid" placeholder="54000" required />
+            </div>
+            <div>
+              <label for="audReceived">AUD Received</label>
+              <input type="number" step="0.01" id="audReceived" placeholder="1000" required />
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:12px;">
+            <div>
+              <label for="usdtPurchased">USDT Purchased</label>
+              <input type="number" step="0.01" id="usdtPurchased" placeholder="640" />
+            </div>
+            <div>
+              <label for="usdtSent">USDT Sent</label>
+              <input type="number" step="0.01" id="usdtSent" placeholder="640" required />
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:12px;">
+            <div>
+              <label for="btnReceived">BTN Received from USDT Sale</label>
+              <input type="number" step="0.01" id="btnReceived" placeholder="57000" required />
+            </div>
+            <div>
+              <label for="krakenId">Kraken Transaction ID (optional)</label>
+              <input type="text" id="krakenId" placeholder="Reference or tx id" />
+            </div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <label for="notes">Notes (optional)</label>
+            <textarea id="notes" placeholder="Any extra notes..."></textarea>
+          </div>
+
+          <div class="card" style="margin-top:14px; padding:14px; background:#0b1220;">
+            <div class="muted small">Estimated Profit</div>
+            <div id="liveProfit" class="stat">Nu 0.00</div>
+            <div id="liveMargin" class="muted small">Margin: 0.00%</div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="primary">Save Transaction</button>
+            <button type="reset" class="secondary" id="resetBtn">Reset</button>
+            <button type="button" class="success" id="exportBtn">Export CSV</button>
+            <button type="button" class="danger" id="clearBtn">Clear All</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <div>
+            <h2>Client Ledger</h2>
+            <div class="muted small">Automatic totals grouped by client</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Client</th>
+                <th>Transactions</th>
+                <th>Total BTN Paid</th>
+                <th>Total BTN Received</th>
+                <th>Total Profit</th>
+              </tr>
+            </thead>
+            <tbody id="clientLedgerBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="section-title">
+        <div>
+          <h2>Transaction History</h2>
+          <div class="muted small">Saved in your browser on this device using local storage</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Client</th>
+              <th>BTN Paid</th>
+              <th>AUD</th>
+              <th>USDT Purchased</th>
+              <th>USDT Sent</th>
+              <th>BTN Received</th>
+              <th>Profit</th>
+              <th>Margin %</th>
+              <th>Kraken ID</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'p2p_exchange_tracker_transactions_v1';
+
+    const form = document.getElementById('txForm');
+    const dateTime = document.getElementById('dateTime');
+    const clientName = document.getElementById('clientName');
+    const btnPaid = document.getElementById('btnPaid');
+    const audReceived = document.getElementById('audReceived');
+    const usdtPurchased = document.getElementById('usdtPurchased');
+    const usdtSent = document.getElementById('usdtSent');
+    const btnReceived = document.getElementById('btnReceived');
+    const krakenId = document.getElementById('krakenId');
+    const notes = document.getElementById('notes');
+    const liveProfit = document.getElementById('liveProfit');
+    const liveMargin = document.getElementById('liveMargin');
+
+    const totalProfitEl = document.getElementById('totalProfit');
+    const monthProfitEl = document.getElementById('monthProfit');
+    const totalTransactionsEl = document.getElementById('totalTransactions');
+    const totalUsdtEl = document.getElementById('totalUsdt');
+    const historyBody = document.getElementById('historyBody');
+    const clientLedgerBody = document.getElementById('clientLedgerBody');
+
+    const exportBtn = document.getElementById('exportBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    function formatNu(value) {
+      return `Nu ${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function formatNum(value) {
+      return Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function getTransactions() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
+
+    function saveTransactions(items) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function calcProfit(btnPaidValue, btnReceivedValue) {
+      return Number(btnReceivedValue || 0) - Number(btnPaidValue || 0);
+    }
+
+    function calcMargin(btnPaidValue, btnReceivedValue) {
+      const paid = Number(btnPaidValue || 0);
+      if (!paid) return 0;
+      return (calcProfit(btnPaidValue, btnReceivedValue) / paid) * 100;
+    }
+
+    function updateLiveCalculation() {
+      const profit = calcProfit(btnPaid.value, btnReceived.value);
+      const margin = calcMargin(btnPaid.value, btnReceived.value);
+      liveProfit.textContent = formatNu(profit);
+      liveProfit.className = `stat ${profit >= 0 ? 'profit-positive' : 'profit-negative'}`;
+      liveMargin.textContent = `Margin: ${margin.toFixed(2)}%`;
+    }
+
+    function render() {
+      const items = getTransactions().sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+      const now = new Date();
+
+      const totalProfit = items.reduce((sum, tx) => sum + tx.profit, 0);
+      const monthProfit = items
+        .filter(tx => {
+          const d = new Date(tx.dateTime);
+          return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        })
+        .reduce((sum, tx) => sum + tx.profit, 0);
+      const totalUsdt = items.reduce((sum, tx) => sum + Number(tx.usdtSent || 0), 0);
+
+      totalProfitEl.textContent = formatNu(totalProfit);
+      totalProfitEl.className = `stat ${totalProfit >= 0 ? 'profit-positive' : 'profit-negative'}`;
+      monthProfitEl.textContent = formatNu(monthProfit);
+      monthProfitEl.className = `stat ${monthProfit >= 0 ? 'profit-positive' : 'profit-negative'}`;
+      totalTransactionsEl.textContent = items.length;
+      totalUsdtEl.textContent = formatNum(totalUsdt);
+
+      historyBody.innerHTML = items.map(tx => {
+        const cls = tx.profit >= 0 ? 'profit-positive' : 'profit-negative';
+        return `
+          <tr>
+            <td>${new Date(tx.dateTime).toLocaleString()}</td>
+            <td>${escapeHtml(tx.clientName)}</td>
+            <td>${formatNum(tx.btnPaid)}</td>
+            <td>${formatNum(tx.audReceived)}</td>
+            <td>${formatNum(tx.usdtPurchased)}</td>
+            <td>${formatNum(tx.usdtSent)}</td>
+            <td>${formatNum(tx.btnReceived)}</td>
+            <td class="${cls}">${formatNum(tx.profit)}</td>
+            <td>${tx.margin.toFixed(2)}%</td>
+            <td>${escapeHtml(tx.krakenId || '')}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const byClient = {};
+      for (const tx of items) {
+        const key = tx.clientName.trim();
+        if (!byClient[key]) {
+          byClient[key] = { count: 0, btnPaid: 0, btnReceived: 0, profit: 0 };
+        }
+        byClient[key].count += 1;
+        byClient[key].btnPaid += Number(tx.btnPaid || 0);
+        byClient[key].btnReceived += Number(tx.btnReceived || 0);
+        byClient[key].profit += Number(tx.profit || 0);
+      }
+
+      const ledgerRows = Object.entries(byClient)
+        .sort((a, b) => b[1].profit - a[1].profit)
+        .map(([name, data]) => {
+          const cls = data.profit >= 0 ? 'profit-positive' : 'profit-negative';
+          return `
+            <tr>
+              <td>${escapeHtml(name)}</td>
+              <td>${data.count}</td>
+              <td>${formatNum(data.btnPaid)}</td>
+              <td>${formatNum(data.btnReceived)}</td>
+              <td class="${cls}">${formatNum(data.profit)}</td>
+            </tr>
+          `;
+        }).join('');
+
+      clientLedgerBody.innerHTML = ledgerRows || `<tr><td colspan="5" class="muted">No client data yet.</td></tr>`;
+
+      if (!items.length) {
+        historyBody.innerHTML = `<tr><td colspan="10" class="muted">No transactions yet. Add your first one above.</td></tr>`;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const tx = {
+        id: crypto.randomUUID(),
+        dateTime: dateTime.value,
+        clientName: clientName.value.trim(),
+        btnPaid: Number(btnPaid.value || 0),
+        audReceived: Number(audReceived.value || 0),
+        usdtPurchased: Number(usdtPurchased.value || 0),
+        usdtSent: Number(usdtSent.value || 0),
+        btnReceived: Number(btnReceived.value || 0),
+        profit: calcProfit(btnPaid.value, btnReceived.value),
+        margin: calcMargin(btnPaid.value, btnReceived.value),
+        krakenId: krakenId.value.trim(),
+        notes: notes.value.trim()
+      };
+
+      const items = getTransactions();
+      items.push(tx);
+      saveTransactions(items);
+      form.reset();
+      setDefaultDateTime();
+      updateLiveCalculation();
+      render();
+    });
+
+    [btnPaid, btnReceived].forEach(el => el.addEventListener('input', updateLiveCalculation));
+
+    resetBtn.addEventListener('click', () => {
+      setTimeout(() => {
+        setDefaultDateTime();
+        updateLiveCalculation();
+      }, 0);
+    });
+
+    exportBtn.addEventListener('click', () => {
+      const items = getTransactions();
+      if (!items.length) {
+        alert('No transactions to export yet.');
+        return;
+      }
+
+      const headers = [
+        'Date Time', 'Client Name', 'BTN Paid to Buy AUD', 'AUD Received', 'USDT Purchased',
+        'USDT Sent', 'BTN Received from USDT Sale', 'Profit BTN', 'Margin %', 'Kraken Transaction ID', 'Notes'
+      ];
+
+      const rows = items.map(tx => [
+        tx.dateTime,
+        tx.clientName,
+        tx.btnPaid,
+        tx.audReceived,
+        tx.usdtPurchased,
+        tx.usdtSent,
+        tx.btnReceived,
+        tx.profit,
+        tx.margin.toFixed(2),
+        tx.krakenId || '',
+        tx.notes || ''
+      ]);
+
+      const csv = [headers, ...rows]
+        .map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'p2p_exchange_transactions.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      const ok = confirm('Delete all saved transactions from this browser? This cannot be undone.');
+      if (!ok) return;
+      localStorage.removeItem(STORAGE_KEY);
+      render();
+    });
+
+    function setDefaultDateTime() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      dateTime.value = local.toISOString().slice(0, 16);
+    }
+
+    setDefaultDateTime();
+    updateLiveCalculation();
+    render();
+  </script>
+</body>
+</html>
